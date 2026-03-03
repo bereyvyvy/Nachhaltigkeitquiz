@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nachhaltigkeits-Quiz</title>
+  <style>
+    :root {
+      --bg:#0b1b13; --card:#0f2a1d; --accent:#31c48d; --accent2:#a7f3d0;
+      --text:#e8fff4; --muted:#b7d9c8; --danger:#ff6b6b;
+      --radius:18px; --shadow:0 12px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background: radial-gradient(1000px 600px at 20% 0%, rgba(49,196,141,.25), transparent 60%),
+                  radial-gradient(900px 500px at 80% 20%, rgba(167,243,208,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text); min-height:100vh; display:flex; justify-content:center; align-items:center; padding:20px;
+    }
+    .wrap{width:min(920px,100%); display:grid; gap:16px;}
+    .header{
+      display:flex; justify-content:space-between; align-items:center; gap:12px;
+      padding:14px 16px; background:rgba(15,42,29,.7); border:1px solid rgba(167,243,208,.18);
+      border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter: blur(6px);
+    }
+    .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.3px;}
+    .leaf{
+      width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:flex;align-items:center;justify-content:center;color:#06301f;font-weight:900;user-select:none;
+      box-shadow:0 10px 18px rgba(49,196,141,.25);
+    }
+    .stats{display:flex; gap:14px; align-items:center; color:var(--muted); font-weight:600; flex-wrap:wrap;}
+    .pill{padding:8px 12px; border-radius:999px; border:1px solid rgba(167,243,208,.18); background:rgba(15,42,29,.55);}
+    .card{background:rgba(15,42,29,.72); border:1px solid rgba(167,243,208,.18); border-radius:var(--radius);
+      box-shadow:var(--shadow); padding:18px; backdrop-filter: blur(6px);}
+    .muted{color:var(--muted);}
+    .row{display:flex; gap:12px; flex-wrap:wrap; align-items:center;}
+    input[type="text"]{
+      width:min(420px,100%); padding:12px 14px; border-radius:12px;
+      border:1px solid rgba(167,243,208,.25); background:rgba(8,20,14,.55); color:var(--text); outline:none; font-size:16px;
+    }
+    button{border:none; cursor:pointer; font-weight:800; border-radius:14px; padding:12px 14px;
+      transition:transform .05s ease, filter .15s ease, opacity .15s ease;}
+    button:active{transform:translateY(1px);}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#06301f;}
+    .btn-secondary{background:rgba(8,20,14,.55); border:1px solid rgba(167,243,208,.25); color:var(--text);}
+    .btn-danger{background:rgba(255,107,107,.14); border:1px solid rgba(255,107,107,.28); color:var(--text);}
+    .answers{display:grid; gap:10px; margin-top:12px;}
+    .answer{display:flex; gap:10px; align-items:flex-start; padding:12px; border-radius:14px;
+      border:1px solid rgba(167,243,208,.18); background:rgba(8,20,14,.35);}
+    .answer input{margin-top:4px; transform:scale(1.2); accent-color:var(--accent);}
+    .feedback{margin-top:12px; padding:12px; border-radius:14px; border:1px solid rgba(167,243,208,.18); background:rgba(8,20,14,.35);}
+    .ok{border-color:rgba(49,196,141,.5); background:rgba(49,196,141,.10);}
+    .bad{border-color:rgba(255,107,107,.45); background:rgba(255,107,107,.10);}
+    .footer{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px;}
+    table{width:100%; border-collapse:collapse; overflow:hidden; border-radius:14px; border:1px solid rgba(167,243,208,.18);}
+    th,td{padding:10px 12px; text-align:left; border-bottom:1px solid rgba(167,243,208,.12);}
+    th{color:var(--muted); font-weight:800; background:rgba(8,20,14,.40);}
+    tr:last-child td{border-bottom:none;}
+    .small{font-size:13px; color:var(--muted);}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="leaf">🌱</div>
+        <div>
+          <div>Nachhaltigkeits-Quiz</div>
+          <div class="small">Gymnasium-Niveau • 12 Fragen</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="pill">Punkte: <span id="score">0</span></div>
+        <div class="pill">Frage: <span id="qnum">-</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="screen-start">
+      <h2>Start</h2>
+      <p class="muted">Gib deinen Namen ein, dann geht’s los. Fragen & Antworten werden bei jedem Durchlauf gemischt.</p>
+      <div class="row">
+        <input id="playerName" type="text" maxlength="24" placeholder="Dein Name (z.B. Lara)" />
+        <button class="btn-primary" id="btnStart">Quiz starten</button>
+        <button class="btn-secondary" id="btnResetScores">Rangliste löschen</button>
+      </div>
+      <div style="margin-top:14px">
+        <h3>Rangliste (Top 10)</h3>
+        <div id="leaderboard"></div>
+      </div>
+    </div>
+
+    <div class="card" id="screen-quiz" style="display:none;">
+      <h2 id="questionTitle">Frage</h2>
+      <p class="muted" id="questionText"></p>
+
+      <div class="answers" id="answers"></div>
+
+      <div id="feedback" class="feedback" style="display:none;"></div>
+
+      <div class="footer">
+        <button class="btn-secondary" id="btnNext" style="display:none;">Nächste Frage</button>
+        <button class="btn-danger" id="btnQuit">Abbrechen</button>
+      </div>
+    </div>
+
+    <div class="card" id="screen-end" style="display:none;">
+      <h2>Fertig! ✅</h2>
+      <p class="muted">Spieler: <strong id="endName"></strong> • Punkte: <strong id="endScore"></strong></p>
+      <div class="row">
+        <button class="btn-primary" id="btnPlayAgain">Nochmal spielen</button>
+        <button class="btn-secondary" id="btnBackStart">Zur Startseite</button>
+      </div>
+      <div style="margin-top:14px">
+        <h3>Rangliste (Top 10)</h3>
+        <div id="leaderboardEnd"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const QUESTION_BANK = [{"type": "tf", "question": "Ist CO₂ ein zentrales Treibhausgas aus menschlichen Aktivitäten (z.B. fossile Brennstoffe)?", "options": ["Ja", "Nein"], "correct": 0, "explanation": "CO₂ entsteht u.a. durch Kohle, Öl und Gas und trägt wesentlich zur Erwärmung bei."}, {"type": "tf", "question": "Fallen bei Wind- und Solarstrom im Betrieb fast keine direkten CO₂-Emissionen an?", "options": ["Ja", "Nein"], "correct": 0, "explanation": "Direkte Emissionen entstehen vor allem bei Bau/Herstellung – nicht im Betrieb."}, {"type": "tf", "question": "Ist Greenwashing das irreführende ‚Grünreden‘ ohne passende Maßnahmen?", "options": ["Ja", "Nein"], "correct": 0, "explanation": "Greenwashing sind Marketing-Aussagen, die Nachhaltigkeit übertreiben oder vortäuschen."}, {"type": "tf", "question": "Ist ein Nachhaltigkeitsbericht automatisch glaubwürdig, auch wenn keine Kennzahlen und kein Zeitplan genannt werden?", "options": ["Nein", "Ja"], "correct": 0, "explanation": "Ohne Kennzahlen/Plan ist vieles nicht überprüfbar – das ist ein Warnsignal."}, {"type": "tf", "question": "Kann bessere Energieeffizienz (z.B. Dämmung) den Energieverbrauch senken?", "options": ["Ja", "Nein"], "correct": 0, "explanation": "Mit weniger Energie erreicht man dieselbe Leistung (z.B. Wärme, Licht)."}, {"type": "tf", "question": "Bedeutet ein gutes ESG-Rating automatisch, dass ein Unternehmen in allen Bereichen nachhaltig handelt?", "options": ["Nein", "Ja"], "correct": 0, "explanation": "ESG ist ein Indikator; Ratings unterscheiden sich und können Aspekte übersehen."}, {"type": "tf", "question": "Hat Ernährung (z.B. mehr pflanzlich) typischerweise Einfluss auf den CO₂-Fußabdruck?", "options": ["Ja", "Nein"], "correct": 0, "explanation": "Ernährung ist ein wichtiger Hebel, u.a. wegen Landwirtschaft und Lieferketten."}, {"type": "tf", "question": "Bedeutet ‚klimaneutral‘ immer: absolut Null-Emissionen ohne Kompensation?", "options": ["Nein", "Ja"], "correct": 0, "explanation": "Oft werden Restemissionen kompensiert; Qualität/Transparenz ist wichtig."}, {"type": "tf", "question": "Können Klimarisiken (z.B. Extremwetter, Regulierung) auch finanzielle Risiken für Unternehmen sein?", "options": ["Ja", "Nein"], "correct": 0, "explanation": "Physische und Übergangsrisiken können Kosten, Umsatz und Bewertung beeinflussen."}, {"type": "tf", "question": "Kann nachhaltige Mobilität (ÖV, Fahrrad, weniger Flüge) Emissionen im Alltag deutlich reduzieren?", "options": ["Ja", "Nein"], "correct": 0, "explanation": "Mobilität ist ein großer Emissionsblock; besonders Flüge sind oft sehr intensiv."}, {"type": "mc", "question": "Welche Aussagen sind typische Warnsignale für möglichen Greenwashing? (Mehrere richtig)", "options": ["Vage Aussagen ohne Zahlen", "Unabhängige Prüfung/Zertifizierung wird transparent verlinkt", "Keine konkreten Ziele, kein Zeitplan, keine Maßnahmen", "Widersprüche zu glaubwürdigen Medienmeldungen werden ignoriert"], "correct": [0, 2, 3], "explanation": "Warnsignale sind u.a. vage Aussagen, fehlende Ziele/Plan und fehlende Konsistenz."}, {"type": "mc", "question": "Welche Maßnahmen helfen typischerweise, den CO₂-Ausstoß zu senken? (Mehrere richtig)", "options": ["ÖV/Fahrrad statt Auto", "Wohnung dämmen und Heizenergie sparen", "Mehr Kurzstreckenflüge", "Mehr pflanzliche Mahlzeiten"], "correct": [0, 1, 3], "explanation": "Mobilität, Wärme und Ernährung sind große Hebel; Fliegen ist meist emissionsintensiv."}];
+let GAME_QUESTIONS = [];
+
+const els = {
+  score: document.getElementById('score'),
+  qnum: document.getElementById('qnum'),
+  start: document.getElementById('screen-start'),
+  quiz: document.getElementById('screen-quiz'),
+  end: document.getElementById('screen-end'),
+  playerName: document.getElementById('playerName'),
+  btnStart: document.getElementById('btnStart'),
+  btnResetScores: document.getElementById('btnResetScores'),
+  leaderboard: document.getElementById('leaderboard'),
+  leaderboardEnd: document.getElementById('leaderboardEnd'),
+  questionTitle: document.getElementById('questionTitle'),
+  questionText: document.getElementById('questionText'),
+  answers: document.getElementById('answers'),
+  feedback: document.getElementById('feedback'),
+  btnNext: document.getElementById('btnNext'),
+  btnQuit: document.getElementById('btnQuit'),
+  endName: document.getElementById('endName'),
+  endScore: document.getElementById('endScore'),
+  btnPlayAgain: document.getElementById('btnPlayAgain'),
+  btnBackStart: document.getElementById('btnBackStart')
+};
+
+let state = {
+  name: '',
+  idx: 0,
+  score: 0,
+  locked: false
+};
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function deepCopy(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+// WICHTIG: mischt Antworten & remappt correct, damit die richtige Antwort NICHT immer unten ist
+function buildGameQuestions() {
+  const qs = deepCopy(QUESTION_BANK);
+
+  // Fragen mischen
+  shuffle(qs);
+
+  // Antworten pro Frage mischen + correct remappen
+  qs.forEach(q => {
+    const indexed = q.options.map((text, i) => ({ text, i }));
+    shuffle(indexed);
+    q.options = indexed.map(x => x.text);
+
+    if (q.type === 'tf') {
+      const oldCorrect = q.correct;
+      q.correct = indexed.findIndex(x => x.i === oldCorrect);
+    } else if (q.type === 'mc') {
+      const oldSet = new Set(q.correct);
+      const newCorrect = [];
+      indexed.forEach((x, newIndex) => {
+        if (oldSet.has(x.i)) newCorrect.push(newIndex);
+      });
+      q.correct = newCorrect;
+    }
+  });
+
+  return qs;
+}
+
+function getHighscores() {
+  try {
+    return JSON.parse(localStorage.getItem('sustainabilityQuizHighscores') || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function setHighscores(list) {
+  localStorage.setItem('sustainabilityQuizHighscores', JSON.stringify(list));
+}
+
+function escapeHtml(str) {
+  return String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+
+function renderLeaderboard(targetEl) {
+  const scores = getHighscores()
+    .sort((a,b) => b.score - a.score || (a.date||'').localeCompare(b.date||''))
+    .slice(0,10);
+
+  if (scores.length === 0) {
+    targetEl.innerHTML = '<p class="muted">Noch keine Einträge.</p>';
+    return;
+  }
+
+  let html = '<table><thead><tr><th>#</th><th>Name</th><th>Punkte</th><th>Datum</th></tr></thead><tbody>';
+  scores.forEach((s, i) => {
+    const d = new Date(s.date);
+    const ds = isNaN(d.getTime()) ? '' : d.toLocaleString('de-CH');
+    html += `<tr><td>${i+1}</td><td>${escapeHtml(s.name)}</td><td>${s.score}</td><td>${ds}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  targetEl.innerHTML = html;
+}
+
+function updateHeader() {
+  els.score.textContent = state.score;
+  els.qnum.textContent = `${state.idx + 1} / ${GAME_QUESTIONS.length}`;
+}
+
+function showScreen(which) {
+  els.start.style.display = which === 'start' ? 'block' : 'none';
+  els.quiz.style.display  = which === 'quiz'  ? 'block' : 'none';
+  els.end.style.display   = which === 'end'   ? 'block' : 'none';
+}
+
+function startGame() {
+  const name = els.playerName.value.trim();
+  if (!name) {
+    alert('Bitte gib einen Namen ein.');
+    return;
+  }
+  state.name = name;
+  state.idx = 0;
+  state.score = 0;
+  state.locked = false;
+
+  GAME_QUESTIONS = buildGameQuestions();
+
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  state.locked = false;
+  els.btnNext.style.display = 'none';
+  els.feedback.style.display = 'none';
+  els.feedback.classList.remove('ok','bad');
+  els.feedback.innerHTML = '';
+  els.answers.innerHTML = '';
+
+  updateHeader();
+
+  const q = GAME_QUESTIONS[state.idx];
+  els.questionTitle.textContent = `Frage ${state.idx + 1}`;
+  els.questionText.textContent = q.question;
+
+  if (q.type === 'tf') {
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-secondary';
+      btn.textContent = opt;
+      btn.onclick = () => handleTFAnswer(i, q);
+      els.answers.appendChild(btn);
+    });
+  } else {
+    q.options.forEach((opt, i) => {
+      const row = document.createElement('label');
+      row.className = 'answer';
+      row.innerHTML = `<input type="checkbox" value="${i}"><div>${escapeHtml(opt)}</div>`;
+      els.answers.appendChild(row);
+    });
+
+    const submit = document.createElement('button');
+    submit.className = 'btn-primary';
+    submit.textContent = 'Antworten prüfen';
+    submit.onclick = () => handleMCAnswer(q);
+    els.answers.appendChild(submit);
+
+    const note = document.createElement('div');
+    note.className = 'small';
+    note.textContent = 'Mehrere Antworten können richtig sein.';
+    els.answers.appendChild(note);
+  }
+}
+
+function handleTFAnswer(choice, q) {
+  if (state.locked) return;
+  state.locked = true;
+
+  const correct = (choice === q.correct);
+  if (correct) state.score += 1;
+
+  updateHeader();
+  showFeedback(correct, q.explanation);
+
+  els.btnNext.style.display = 'inline-block';
+}
+
+function handleMCAnswer(q) {
+  if (state.locked) return;
+  state.locked = true;
+
+  const checks = Array.from(els.answers.querySelectorAll('input[type="checkbox"]'));
+  const chosen = checks.filter(c => c.checked).map(c => Number(c.value));
+  const correctSet = new Set(q.correct);
+
+  let correctChosen = 0;
+  let wrongChosen = 0;
+
+  chosen.forEach(i => {
+    if (correctSet.has(i)) correctChosen++;
+    else wrongChosen++;
+  });
+
+  // Punkte-Logik (wie besprochen):
+  // - 1 Punkt pro korrekt gewählter Antwort, wenn keine falsche gewählt wurde
+  // - Bonus +1, wenn ALLE richtigen gewählt und KEINE falsche gewählt wurde
+  // - Keine Minuspunkte
+  let add = 0;
+  if (wrongChosen === 0) {
+    add += correctChosen;
+    if (correctChosen === q.correct.length && q.correct.length > 0) add += 1;
+  }
+
+  state.score += add;
+  updateHeader();
+
+  const fullyCorrect = (wrongChosen === 0 && correctChosen === q.correct.length);
+  const msg = fullyCorrect
+    ? `Richtig! Bonus erhalten (+${add} Punkte).`
+    : (add > 0 ? `Teilweise richtig (+${add} Punkt(e)).` : 'Leider nicht korrekt (0 Punkte).');
+
+  showFeedback(fullyCorrect, `<strong>${msg}</strong><br>${escapeHtml(q.explanation)}`);
+
+  els.btnNext.style.display = 'inline-block';
+}
+
+function showFeedback(isOk, html) {
+  els.feedback.style.display = 'block';
+  els.feedback.classList.toggle('ok', isOk);
+  els.feedback.classList.toggle('bad', !isOk);
+  els.feedback.innerHTML = html;
+}
+
+function next() {
+  if (state.idx < GAME_QUESTIONS.length - 1) {
+    state.idx++;
+    renderQuestion();
+  } else {
+    finish();
+  }
+}
+
+function finish() {
+  const list = getHighscores();
+  list.push({ name: state.name, score: state.score, date: new Date().toISOString() });
+  setHighscores(list);
+
+  els.endName.textContent = state.name;
+  els.endScore.textContent = state.score;
+  renderLeaderboard(els.leaderboardEnd);
+
+  showScreen('end');
+}
+
+els.btnStart.onclick = startGame;
+els.btnNext.onclick = next;
+
+els.btnQuit.onclick = () => {
+  if (confirm('Willst du wirklich abbrechen?')) {
+    showScreen('start');
+    renderLeaderboard(els.leaderboard);
+  }
+};
+
+els.btnResetScores.onclick = () => {
+  if (confirm('Rangliste wirklich löschen?')) {
+    localStorage.removeItem('sustainabilityQuizHighscores');
+    renderLeaderboard(els.leaderboard);
+  }
+};
+
+els.btnPlayAgain.onclick = () => {
+  state.idx = 0;
+  state.score = 0;
+  state.locked = false;
+  GAME_QUESTIONS = buildGameQuestions();
+  showScreen('quiz');
+  renderQuestion();
+};
+
+els.btnBackStart.onclick = () => {
+  showScreen('start');
+  renderLeaderboard(els.leaderboard);
+};
+
+renderLeaderboard(els.leaderboard);
+</script>
+</body>
+</html>
